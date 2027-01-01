@@ -1,5 +1,5 @@
 
-name: Build Remote Control APK
+name: Inspect Remote Control Project
 
 on:
   workflow_dispatch:
@@ -8,39 +8,20 @@ on:
       - main
 
 jobs:
-  build:
+  inspect:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Find project
-        id: project
+      - name: List repository files
         run: |
-          FILE=$(find . -name package.json -not -path "*/node_modules/*" | head -n 1)
-          if [ -z "$FILE" ]; then
-            echo "package.json not found"
-            exit 1
-          fi
-          DIR=$(dirname "$FILE")
-          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
-          echo "Project directory: $DIR"
+          echo "ROOT FILES:"
+          ls -la
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
+          echo "ALL PROJECT FILES:"
+          find . -maxdepth 6 -type f | head -300
 
-      - name: Install dependencies
-        working-directory: ${{ steps.project.outputs.dir }}
-        run: npm install
-
-      - name: Build app
-        working-directory: ${{ steps.project.outputs.dir }}
-        run: npm run build
-
-      - name: Show project structure
-        run: |
-          echo "Build completed"
-          find . -maxdepth 4 -type f | head -100
+          echo "ZIP FILES:"
+          find . -type f -iname "*.zip"
