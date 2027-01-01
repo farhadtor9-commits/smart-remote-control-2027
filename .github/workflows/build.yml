@@ -15,28 +15,39 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Extract ZIP
-        run: |
-          mkdir -p project
-          ZIP=$(find . -maxdepth 1 -iname "*.zip" | head -n 1)
-          if [ -z "$ZIP" ]; then
-            echo "ZIP not found"
-            exit 1
-          fi
-          unzip -q "$ZIP" -d project
+      - name: Install dependencies
+        run: npm install
 
-      - name: Find Android project
-        run: |
-          echo "Project files:"
-          find project -maxdepth 5 -type f | head -150
+      - name: Build web app
+        run: npm run build
 
-      - name: Upload extracted project
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Sync Capacitor
+        run: |
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: remote-control-project
-          path: project/
+          name: Remote-Control-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
